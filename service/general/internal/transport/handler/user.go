@@ -2,6 +2,7 @@ package handler
 
 import (
 	"mmk/service/general/internal/features/user"
+	"mmk/service/general/internal/transport/authctx"
 	"strconv"
 
 	"github.com/HELP-Studio-D/mrc"
@@ -9,38 +10,46 @@ import (
 
 func GetUserByID(uc *user.UserUseCase) mrc.HandlerFunc {
 	return func(c *mrc.Context) {
-		claims := c.MustClaims()
+		viewerRole, err := authctx.UserRole(c)
+		if err != nil {
+			c.AbortWithStatusJSON(mrc.StatusForbidden, mrc.H{
+				"error": "Forbidden",
+			})
+			return
+		}
+
 		idStr, exists := c.Request.GetOption("id")
 		if !exists {
-			c.AbortWithStatusJSON(mrc.StatusBadRequest, mrc.H{"error":"Bad Request"})
-			return 
+			c.AbortWithStatusJSON(mrc.StatusBadRequest, mrc.H{
+				"error": "Missing user ID",
+			})
+			return
 		}
-		id, err := strconv.Atoi(idStr)
-		if err != nil {
-			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{"error":"Internal server error"})
-			return 
-		}
-		
-		role := claims.GetString("role")
-		if role == "" {
-			c.AbortWithStatusJSON(mrc.StatusUnauthorized, mrc.H{
-				"error": "Unauthorized",
+
+		id, err := strconv.ParseUint(idStr, 10, 64)
+		if err != nil || id == 0 {
+			c.AbortWithStatusJSON(mrc.StatusBadRequest, mrc.H{
+				"error": "Invalid user ID",
 			})
 			return
 		}
 
 		userData, err := uc.GetUserByID(
 			c.Request.Context(),
-			uint64(id),
-			user.Role(role),
+			id,
+			viewerRole,
 		)
-
 		if err != nil {
-			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{"error":"Internal server error"})
-			return 
+			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{
+				"error": "Internal server error",
+			})
+			return
 		}
 
-		c.JSON(mrc.StatusOK, mrc.H{"status":"ok", "user":userData})
+		c.JSON(mrc.StatusOK, mrc.H{
+			"status": "ok",
+			"user":   userData,
+		})
 	}
 }
 
@@ -48,7 +57,7 @@ func GetMe(uc *user.UserUseCase) mrc.HandlerFunc {
 	return func(c *mrc.Context) {
 		claims := c.MustClaims()
 
-		username := claims.GetString("username")
+		username := claims.GetString("public_username")
 		if username == "" {
 			c.AbortWithStatusJSON(mrc.StatusUnauthorized, mrc.H{
 				"error": "Unauthorized",
@@ -62,10 +71,10 @@ func GetMe(uc *user.UserUseCase) mrc.HandlerFunc {
 		)
 
 		if err != nil {
-			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{"error":"Internal server error"})
-			return 
+			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{"error": "Internal server error"})
+			return
 		}
 
-		c.JSON(mrc.StatusOK, mrc.H{"status":"ok", "user":userData})
+		c.JSON(mrc.StatusOK, mrc.H{"status": "ok", "user": userData})
 	}
 }
