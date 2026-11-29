@@ -102,3 +102,7 @@ func (p *postgres) IsEmailNotExist(ctx context.Context, email string) (bool, err
 
     return notExists, nil
 }
+
+var (
+	_ UserRepository = (*postgres)(nil)
+)

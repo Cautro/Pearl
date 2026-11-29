@@ -3,6 +3,7 @@ package storage
 import (
 	"database/sql"
 	config "mmk/service/general/internal/config"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"os"
 	"strconv"
 	"time"
@@ -16,7 +17,7 @@ const (
 )
 
 func openPostgres(cfg config.Config) (*sql.DB, error) {
-	db, err := sql.Open("pgx", cfg.DBPath)
+	db, err := sql.Open("pgx", cfg.DatabaseURL)
 	if err != nil {
 		return nil, err
 	}

@@ -54,3 +54,8 @@ type LoginDTO struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 }
+
+type RegisteredUser struct {
+    ID   uint64
+    Role Role
+}

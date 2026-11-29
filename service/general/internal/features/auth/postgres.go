@@ -17,13 +17,42 @@ func NewPostgres(db *sql.DB) AuthRepository {
 	}
 }
 
-func (r *postgresRepo) Register(ctx context.Context, input userDomain.CreateUserInput) error {
+func (r *postgresRepo) Register(ctx context.Context, input userDomain.CreateUserInput) (userDomain.RegisteredUser, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	const query = `INSERT INTO users (public_username, private_username, password_hash, email)
-		VALUES($1, $2, $3)`
+	const query = `
+		INSERT INTO users (
+			public_username,
+			private_username,
+			password_hash,
+			email
+		)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, role
+	`
 
-	_, err := r.db.ExecContext(dbCtx, query, input.Username, input.Username, input.PasswordHash, input.Email)
-	return err
+	var created userDomain.RegisteredUser
+	var role string
+
+	err := r.db.QueryRowContext(
+		dbCtx,
+		query,
+		input.Username,
+		input.Username,
+		input.PasswordHash,
+		input.Email,
+	).Scan(&created.ID, &role)
+
+	if err != nil {
+		return userDomain.RegisteredUser{}, err
+	}
+
+	created.Role = userDomain.Role(role)
+
+	return created, nil
 }
+
+var (
+	_ AuthRepository = (*postgresRepo)(nil)
+)

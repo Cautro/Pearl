@@ -9,14 +9,14 @@ import (
 )
 
 type Config struct {
-	JWTSecret  string
-	DBPath     string
-	Issuer     string   // publisher token
-	Audience   []string // for whom the token is intended
-	AccessTTL  time.Duration
-	Leeway     time.Duration
-	Port       int
-	BcryptCost int // 0 - default cost
+	JWTSecret   string
+	DatabaseURL string
+	Issuer      string   // publisher token
+	Audience    []string // for whom the token is intended
+	AccessTTL   time.Duration
+	Leeway      time.Duration
+	Port        int
+	BcryptCost  int // 0 - default cost
 }
 
 func Load() (*Config, error) {
@@ -35,9 +35,9 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("Internal server error")
 	}
 
-	db := os.Getenv("DBPath")
+	db := os.Getenv("DatabaseURL")
 	if db == "" {
-		return nil, fmt.Errorf("DBPath in env is empty")
+		return nil, fmt.Errorf("DatabaseURL in env is empty")
 	}
 
 	issuer := os.Getenv("Issuer")
@@ -57,9 +57,9 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("AccessTTL in env is empty")
 	}
 
-	accessTTL, err := strconv.Atoi(accessTTLStr)
+	accessTTL, err := time.ParseDuration(accessTTLStr)
 	if err != nil {
-		return nil, fmt.Errorf("Internal server error")
+		return nil, fmt.Errorf("invalid AccessTTL: %w", err)
 	}
 
 	leewayStr := os.Getenv("Leeway")
@@ -67,9 +67,9 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("Leeway in env is empty")
 	}
 
-	leeway, err := strconv.Atoi(leewayStr)
+	leeway, err := time.ParseDuration(leewayStr)
 	if err != nil {
-		return nil, fmt.Errorf("Internal server error")
+		return nil, fmt.Errorf("invalid Leeway: %w", err)
 	}
 
 	bcryptCostStr := os.Getenv("BcryptCost")
@@ -83,14 +83,14 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-			JWTSecret:  jwtSecret,
-			Port:       port,
-			DBPath:     db,
-			Issuer:     issuer,
-			Audience:   audienceSlice,
-			AccessTTL:  time.Duration(accessTTL),
-			Leeway:     time.Duration(leeway),
-			BcryptCost: bcryptCost,
+			JWTSecret:   jwtSecret,
+			Port:        port,
+			DatabaseURL: db,
+			Issuer:      issuer,
+			Audience:    audienceSlice,
+			AccessTTL:   time.Duration(accessTTL),
+			Leeway:      time.Duration(leeway),
+			BcryptCost:  bcryptCost,
 		},
 		nil
 }

@@ -6,7 +6,7 @@ import (
 )
 
 type AuthRepository interface {
-	Register(ctx context.Context, input userDomain.CreateUserInput) error
+	Register(ctx context.Context, input userDomain.CreateUserInput) (userDomain.RegisteredUser, error)
 }
 
 type PasswordHasher interface {

@@ -9,6 +9,7 @@ import (
 
 func GetUserByID(uc *user.UserUseCase) mrc.HandlerFunc {
 	return func(c *mrc.Context) {
+		claims := c.MustClaims()
 		idStr, exists := c.Request.GetOption("id")
 		if !exists {
 			c.AbortWithStatusJSON(mrc.StatusBadRequest, mrc.H{"error":"Bad Request"})
@@ -20,28 +21,18 @@ func GetUserByID(uc *user.UserUseCase) mrc.HandlerFunc {
 			return 
 		}
 		
-		rawRole, ok := c.Get("role")
-		if !ok {
+		role := claims.GetString("role")
+		if role == "" {
 			c.AbortWithStatusJSON(mrc.StatusUnauthorized, mrc.H{
 				"error": "Unauthorized",
 			})
 			return
 		}
 
-		roleStr, ok := rawRole.(string)
-		if !ok {
-			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{
-				"error": "Invalid role type",
-			})
-			return
-		}
-
-		viewerRole := user.Role(roleStr)
-
 		userData, err := uc.GetUserByID(
 			c.Request.Context(),
 			uint64(id),
-			viewerRole,
+			user.Role(role),
 		)
 
 		if err != nil {
@@ -55,18 +46,12 @@ func GetUserByID(uc *user.UserUseCase) mrc.HandlerFunc {
 
 func GetMe(uc *user.UserUseCase) mrc.HandlerFunc {
 	return func(c *mrc.Context) {
-		rawUsername, ok := c.Get("username")
-		if !ok {
+		claims := c.MustClaims()
+
+		username := claims.GetString("username")
+		if username == "" {
 			c.AbortWithStatusJSON(mrc.StatusUnauthorized, mrc.H{
 				"error": "Unauthorized",
-			})
-			return
-		}
-
-		username, ok := rawUsername.(string)
-		if !ok {
-			c.AbortWithStatusJSON(mrc.StatusInternalError, mrc.H{
-				"error": "Invalid role type",
 			})
 			return
 		}

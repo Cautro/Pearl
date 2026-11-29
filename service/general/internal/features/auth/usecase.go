@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	userDomain "mmk/service/general/internal/features/user"
 	"mmk/service/general/internal/features/shared"
+	userDomain "mmk/service/general/internal/features/user"
 	"net/mail"
 	"strconv"
 	"strings"
@@ -27,48 +27,66 @@ func NewAuthUseCase(repository AuthRepository, users userDomain.UserRepository, 
 	}
 }
 
-func (u *AuthUseCase) Register(ctx context.Context, input userDomain.RegisterDTO) error {
+func (u *AuthUseCase) Register(ctx context.Context, input userDomain.RegisterDTO) (string, error) {
 	input.Email = strings.TrimSpace(strings.ToLower(input.Email))
 	input.Username = strings.TrimSpace(input.Username)
 
 	if !isValidRegisterInput(input) {
-		return shared.ErrBadRequest
+		return "", shared.ErrBadRequest
 	}
 
 	existUser, err := u.users.GetUserByPublicUsername(ctx, input.Username)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return shared.ErrBadRequest
-	}
-	if existUser != nil {
-		return shared.ErrUserIsExists
-	}
-	if ok, err := u.users.IsEmailNotExist(ctx, input.Email); !ok || err != nil {
-		if !ok {
-			return shared.ErrEmailIsExists
-		} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return shared.ErrEmailNotExists
+
+	switch {
+	case err == nil && existUser != nil:
+		return "", shared.ErrUserIsExists
+
+	case errors.Is(err, sql.ErrNoRows):
+		emailNotExists, err := u.users.IsEmailNotExist(ctx, input.Email)
+
+		if err != nil {
+			return "", shared.ErrServerInternalError
 		}
-	}
 
-	passwordHash, err := u.passwords.Hash(input.Password)
-	if err != nil {
-		return shared.ErrServerInternalError
-	}
-
-	user := userDomain.CreateUserInput{
-		Username:     input.Username,
-		Email:        input.Email,
-		PasswordHash: passwordHash,
-	}
-
-	if err := u.repository.Register(ctx, user); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return shared.ErrUserNotFound
+		if !emailNotExists {
+			return "", shared.ErrEmailIsExists
 		}
-		return shared.ErrServerInternalError
+
+		passwordHash, err := u.passwords.Hash(input.Password)
+		if err != nil {
+			return "", shared.ErrServerInternalError
+		}
+
+		user := userDomain.CreateUserInput{
+			Username:     input.Username,
+			Email:        input.Email,
+			PasswordHash: passwordHash,
+		}
+
+		created, err := u.repository.Register(ctx, user)
+		if err != nil {
+			return "", shared.ErrServerInternalError
+		}
+
+		claims := AccessClaims{
+			Subject:        strconv.FormatUint(created.ID, 10),
+			Roles:          []string{string(created.Role)},
+			Permissions:    permissionsForRole(created.Role),
+			PublicUsername: input.Username,
+		}
+
+		token, err := u.tokens.IssueAccessToken(claims)
+		if err != nil {
+			return "", shared.ErrServerInternalError
+		}
+
+		return token, nil
+
+	case err != nil:
+		return "", shared.ErrServerInternalError
 	}
 
-	return nil
+	return "", shared.ErrServerInternalError
 }
 
 func (u *AuthUseCase) Login(ctx context.Context, input userDomain.LoginDTO) (string, error) {
@@ -125,7 +143,7 @@ func isValidRegisterInput(input userDomain.RegisterDTO) bool {
 		return false
 	} else if !isValidEmail(input.Email) {
 		return false
-	} else if len(input.Password) < 8 || len(input.Password) > 32 {
+	} else if len(input.Password) < 8 || len(input.Password) > 72 {
 		return false
 	} else if len(input.Username) < 3 || len(input.Username) > 32 {
 		return false

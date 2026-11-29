@@ -17,7 +17,7 @@ func Register(uc *auth.AuthUseCase) mrc.HandlerFunc {
 			return 
 		}
 
-		err := uc.Register(c.Request.Context(), in)
+		token, err := uc.Register(c.Request.Context(), in)
 		if err != nil {
 			if errors.Is(shared.ErrBadRequest, err) {
 				c.AbortWithStatusJSON(mrc.StatusBadRequest, mrc.H{"error":"Bad Request"})
@@ -34,7 +34,10 @@ func Register(uc *auth.AuthUseCase) mrc.HandlerFunc {
 			return 
 		}
 
-		c.JSON(mrc.StatusOK, mrc.H{"Status":"ok"})
+		c.JSON(mrc.StatusOK, mrc.H{
+			"status":       "ok",
+			"access_token": token,
+		})
 	}
 }
 

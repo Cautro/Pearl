@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"log/slog"
 	"mmk/service/general/internal/config"
@@ -46,6 +47,7 @@ func main() {
 			BcryptCost: cfg.BcryptCost,
 		},
 	}); err != nil {
+		log.Fatalf("error %v", err)
 		return
 	}
 
@@ -67,14 +69,16 @@ func main() {
 	engine.Use(
 		mw.Logger(),
 		mw.Recovery(),
-		authMiddleware,
 	)
 
-	store, err := storage.New(*cfg)
+	ctx := context.Background()
+
+	store, err := storage.New(ctx, *cfg)
 	if err != nil {
 		log.Fatalf("error %v", err)
 		return
 	}
+	defer store.Close()
 
 	security, err := auth.New(engine.Auth)
 	if err != nil {
@@ -92,13 +96,12 @@ func main() {
 		security, // TokenIssuer
 	)
 
-	useCases := router.UseCase{
+	useCases := router.Dependencies{
 		UserUseCase: userUseCase,
 		AuthUseCase: authUseCase,
 	}
 
 	router.RegisterRoutes(engine, &useCases, authMiddleware)
-
 
 	if err := engine.Run(); err != nil {
 		log.Fatalf("error %v", err)

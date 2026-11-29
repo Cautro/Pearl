@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"database/sql"
 	config "mmk/service/general/internal/config"
 )
@@ -9,7 +10,7 @@ type Storage struct {
 	DB *sql.DB
 }
 
-func New(cfg config.Config) (*Storage, error) {
+func New(ctx context.Context, cfg config.Config) (*Storage, error) {
 	db, err := openPostgres(cfg)
 	if err != nil {
 		return nil, err
@@ -19,7 +20,7 @@ func New(cfg config.Config) (*Storage, error) {
 		DB: db,
 	}
 
-	if err := st.initSchema(); err != nil {
+	if err := st.initSchema(ctx); err != nil {
 		db.Close()
 		return nil, err
 	}
