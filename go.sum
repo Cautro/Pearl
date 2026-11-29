@@ -1,0 +1,14 @@
+github.com/Edestuss0/MMA v0.2.1 h1:QDRpmX7UbA739xL+xeZEEBJYb2hHfyv0C9B3VtHizks=
+github.com/Edestuss0/MMA v0.2.1/go.mod h1:4PCofxgRkIba78fz8ubVXzmSp/y18n5bnjdVaaUw8IA=
+github.com/HELP-Studio-D/mrc v0.3.1 h1:ZZrvLY/Q6wU2wUq1YvDwF7SotvGdid1rNx6179cP2wI=
+github.com/HELP-Studio-D/mrc v0.3.1/go.mod h1:OKTRhLzZx0OgiefWGhCJ2RxqdPqXzYF/9zk00Hbodlk=
+github.com/ebitengine/purego v0.11.2 h1:WWiTx8rD8zYdOwSj8O/NiNbsOvSAgJMTlyV1XlbUSeU=
+github.com/ebitengine/purego v0.11.2/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
+github.com/goccy/go-json v0.12.0 h1:pD+oWouAiz4yruwXIt/iT+lOMeyhr1aTtxzaMP/RgVI=
+github.com/goccy/go-json v0.12.0/go.mod h1:3NdmfEkZlB7YI5UFw/qdFKq8XN1aiWR0YyRPWZNQltY=
+github.com/golang-jwt/jwt/v5 v5.3.1 h1:kYf81DTWFe7t+1VvL7eS+jKFVWaUnK9cB1qbwn63YCY=
+github.com/golang-jwt/jwt/v5 v5.3.1/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
+github.com/joho/godotenv v1.5.1 h1:7eLL/+HRGLY0ldzfGMeQkb7vMd0as4CfYvUVzLqw0N0=
+github.com/joho/godotenv v1.5.1/go.mod h1:f4LDr5Voq0i2e/R5DDNOoa2zzDfwtkZa6DnEwAbqwq4=
+golang.org/x/crypto v0.58.0 h1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=
+golang.org/x/crypto v0.58.0/go.mod h1:Xh+kl5A+M0gMiWDytH2Hhr5Z7WbNCpv/eB/EFgfSk+w=
